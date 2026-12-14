@@ -1,0 +1,29 @@
+# Netlify – gratisplan
+# ---------------------
+# Statisk frontend från ./public + API:et som en serverless-funktion.
+# Ingen build-kommando behövs (ingen bundler; frontend är ren HTML/CSS/JS).
+
+[build]
+  publish = "public"
+
+[functions]
+  directory = "netlify/functions"
+
+# Allra /api/* hanteras av funktionen "api" (se netlify/functions/api.js).
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api"
+  status = 200
+  force = true
+
+# Sidhuvuden – motsvarar vad den lokala servern skickar (viktigt för
+# inbäddning i Canvas: frame-ancestors).
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "frame-ancestors *"
+    Access-Control-Allow-Origin = "*"
+    Cache-Control = "no-store"
+
+[dev]
+  port = 8080

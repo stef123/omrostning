@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Handledningsomröstning</title>
+  <meta name="description" content="Skriv upp ämnen och rösta inför handledningen.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🗳️%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <h1>Handledningsomröstning</h1>
+      <div class="hero">
+        <span id="course-line" class="course-line"></span>
+        <span id="badge" class="badge">…</span>
+      </div>
+    </header>
+
+    <div id="conn" class="conn" hidden>Koppling till servern tappade – försöker igen…</div>
+
+    <section id="status" class="card status-card" aria-live="polite"></section>
+
+    <h2 class="section-title"><span id="topic-heading">Ämnen</span> <span id="topic-count" class="count"></span></h2>
+
+    <ul id="topic-list" class="topic-list"></ul>
+    <p id="empty-open" class="empty" hidden>Inga ämnen ännu – skriv upp det första nedan.</p>
+    <p id="empty-results" class="empty" hidden>Inga ämnen skrevs upp denna period.</p>
+
+    <form id="add-form" class="card add-form" hidden>
+      <label class="visually-hidden" for="topic-input">Skriv upp ett ämne du vill ta upp på handledningen</label>
+      <input id="topic-input" name="topic" type="text" maxlength="120" autocomplete="off"
+             placeholder="Skriv upp ett ämne du vill ta upp…">
+      <button type="submit" class="btn primary">Skriv upp</button>
+    </form>
+
+    <section id="archive-section" class="archive" hidden>
+      <h2 class="section-title">Tidigare omröstningar</h2>
+      <div id="archive-list"></div>
+    </section>
+
+    <footer class="footer">
+      <p>Röstningen är anonym – inga namn sparas. En anonym identifikator i webbläsaren förhindrar dubbelröstning per ämne.</p>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>

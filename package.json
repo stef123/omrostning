@@ -1,0 +1,16 @@
+{
+  "name": "handledningsomrostning",
+  "version": "1.0.0",
+  "private": true,
+  "description": "One-page-app för att skriva upp ämnen och rösta inför handledning. Anonym, live-uppdaterad, med automatisk arkivering.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/smoke.js && node test/function.js",
+    "import-db": "node scripts/import-db.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}

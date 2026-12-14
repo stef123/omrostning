@@ -1,0 +1,397 @@
+/* Handledningsomröstning – frontend (ren JS, inga beroenden). */
+(() => {
+  'use strict';
+
+  const POLL_MS = 4000;
+  const $ = (s) => document.querySelector(s);
+
+  const els = {
+    badge: $('#badge'),
+    status: $('#status'),
+    conn: $('#conn'),
+    courseLine: $('#course-line'),
+    addForm: $('#add-form'),
+    topicInput: $('#topic-input'),
+    topicHeading: $('#topic-heading'),
+    topicList: $('#topic-list'),
+    topicCount: $('#topic-count'),
+    emptyOpen: $('#empty-open'),
+    emptyResults: $('#empty-results'),
+    archiveSection: $('#archive-section'),
+    archiveList: $('#archive-list'),
+    toast: $('#toast'),
+  };
+
+  /* ---------- anonym klient-ID + minne av egna röster ---------- */
+
+  function getClientId() {
+    let id = localStorage.getItem('ov_client_id');
+    if (!id) {
+      id = (window.crypto && crypto.randomUUID)
+        ? crypto.randomUUID()
+        : 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+      localStorage.setItem('ov_client_id', id);
+    }
+    return id;
+  }
+
+  const voted = (() => {
+    try { return new Set(JSON.parse(localStorage.getItem('ov_voted') || '[]')); }
+    catch { return new Set(); }
+  })();
+
+  function persistVoted() {
+    localStorage.setItem('ov_voted', JSON.stringify([...voted]));
+  }
+
+  const clientId = getClientId();
+
+  /* ---------- studentgrupp (från ?COURSE=… i adressen) ---------- */
+
+  const searchParams = new URLSearchParams(location.search);
+  const COURSE = (searchParams.get('COURSE') || searchParams.get('course') || '').trim().toUpperCase();
+  const courseName = COURSE ? COURSE.split('_').join(' · ') : '';
+
+  function withCourse(path) {
+    if (!COURSE) return path;
+    return path + (path.includes('?') ? '&' : '?') + 'COURSE=' + encodeURIComponent(COURSE);
+  }
+
+  /* ---------- API ---------- */
+
+  async function api(pathname, options) {
+    const res = await fetch(pathname, options);
+    let data = null;
+    try { data = await res.json(); } catch { /* icke-JSON */ }
+    if (!res.ok) {
+      const err = new Error((data && data.error) || 'Ett fel inträffade.');
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  }
+
+  const postJson = (body) => ({
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+  const getState = () => api(withCourse('/api/state'));
+  const addTopic = (title) => api(withCourse('/api/topic'), postJson({ title, clientId }));
+  const castVote = (topicId) => api(withCourse('/api/vote'), postJson({ topicId, clientId }));
+  const castUnvote = (topicId) => api(withCourse('/api/unvote'), postJson({ topicId, clientId }));
+  const deleteTopic = (topicId) => api(withCourse('/api/delete-topic'), postJson({ topicId, clientId }));
+
+  /* ---------- formatering ---------- */
+
+  function formatRemaining(ms) {
+    if (ms <= 0) return 'med kort ledande';
+    const sec = Math.floor(ms / 1000);
+    const d = Math.floor(sec / 86400);
+    const h = Math.floor((sec % 86400) / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    if (d > 0) return h > 0 ? `${d} dag${d > 1 ? 'ar' : ''} ${h} tim` : `${d} dag${d > 1 ? 'ar' : ''}`;
+    if (h > 0) return `${h} tim ${m} min`;
+    if (m > 0) return `${m} min`;
+    return 'under en minut';
+  }
+
+  const fmtDate = (iso) => new Date(iso).toLocaleDateString('sv-SE', { weekday: 'short', day: 'numeric', month: 'short' });
+  const fmtTime = (iso) => new Date(iso).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
+  const voteWord = (n) => (n === 1 ? '1 röst' : `${n} röster`);
+
+  // Deterministisk nyans per ämne – stabil oavsett sortordning och ljus/mörk mode.
+  function hueFromId(id) {
+    let h = 0;
+    for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 3600;
+    return Math.round(h / 10);
+  }
+
+  /* ---------- rendering ---------- */
+
+  function render(state) {
+    const open = state.mode === 'open';
+    const transitionIso = open ? state.votingCloses : state.periodEnd;
+    const remaining = Math.max(0, new Date(transitionIso).getTime() - state.serverTime);
+
+    // Badge + status
+    els.courseLine.textContent = courseName;
+    els.badge.textContent = open ? 'Öppet' : 'Enbart resultat';
+    els.badge.className = 'badge ' + (open ? 'open' : 'results');
+
+    const s = els.status;
+    s.className = 'card status-card ' + (open ? 'open' : 'results');
+    s.replaceChildren();
+    const title = document.createElement('div');
+    title.className = 'status-title';
+    title.textContent = open ? 'Omröstningen är öppen' : 'Röstningen är stängd';
+    const text = document.createElement('div');
+    text.className = 'status-text';
+    text.textContent = open
+      ? `Skriv upp ämnen och rösta fritt. Stänger ${fmtDate(state.votingCloses)} kl ${fmtTime(state.votingCloses)} – ${formatRemaining(remaining)} kvar.`
+      : `Bara resultatet visas. Ny omröstning öppnar ${fmtDate(state.periodEnd)} kl ${fmtTime(state.periodEnd)} – ${formatRemaining(remaining)} kvar.`;
+    s.append(title, text);
+
+    // Formulär bara i öppet läge
+    els.addForm.hidden = !open;
+    els.topicHeading.textContent = open ? 'Ämnen' : 'Resultat';
+
+    // Ämneslista (sorterad efter röster)
+    const topics = state.topics;
+    els.topicList.replaceChildren();
+    els.topicCount.textContent = topics.length ? `(${topics.length} ${topics.length === 1 ? 'ämne' : 'ämnen'})` : '';
+    const maxVotes = topics.length ? Math.max(topics[0].votes, 1) : 0;
+
+    for (let i = 0; i < topics.length; i++) {
+      const t = topics[i];
+      const li = document.createElement('li');
+      li.className = 'topic' + (i === 0 && topics.length > 0 ? ' top' : '');
+
+      const main = document.createElement('div');
+      main.className = 'topic-main';
+
+      const rank = document.createElement('span');
+      rank.className = 'rank';
+      rank.textContent = String(i + 1);
+
+      const titleEl = document.createElement('div');
+      titleEl.className = 'topic-title';
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'topic-name';
+      nameEl.textContent = t.title;
+
+      const when = new Date(t.createdAt);
+      const timeEl = document.createElement('span');
+      timeEl.className = 'topic-time';
+      timeEl.textContent = fmtDate(when) + ' kl ' + fmtTime(when);
+
+      titleEl.append(nameEl, timeEl);
+
+      const votesEl = document.createElement('span');
+      votesEl.className = 'topic-votes';
+      votesEl.textContent = voteWord(t.votes);
+
+      main.append(rank, titleEl, votesEl);
+
+      if (open) {
+        const isVoted = voted.has(t.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn vote-btn' + (isVoted ? ' voted' : '');
+        btn.textContent = isVoted ? 'Ångra röst' : 'Rösta';
+        if (isVoted) btn.addEventListener('click', () => onUnvote(t.id, btn));
+        else btn.addEventListener('click', () => onVote(t.id, btn));
+        main.append(btn);
+
+        if (t.deletable) {
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'btn delete-btn';
+          del.textContent = 'Ta bort';
+          del.title = 'Ta bort ditt ämne (ingen annan har röstat på det)';
+          del.addEventListener('click', () => onDelete(t.id, del));
+          main.append(del);
+        }
+      }
+
+      li.append(main);
+
+      if (maxVotes > 0) {
+        const bar = document.createElement('div');
+        bar.className = 'bar';
+        const fill = document.createElement('div');
+        fill.className = 'bar-fill';
+        fill.style.width = Math.max(5, Math.round((t.votes / maxVotes) * 100)) + '%';
+        fill.style.setProperty('--hue', hueFromId(t.id));
+        bar.append(fill);
+        li.append(bar);
+      }
+
+      els.topicList.append(li);
+    }
+
+    els.emptyOpen.hidden = !(open && topics.length === 0);
+    els.emptyResults.hidden = !(!open && topics.length === 0);
+
+    // Arkiv
+    const archive = state.archive || [];
+    els.archiveSection.hidden = archive.length === 0;
+    els.archiveList.replaceChildren();
+
+    for (const p of archive) {
+      const details = document.createElement('details');
+      details.className = 'archive-item';
+
+      const summary = document.createElement('summary');
+      summary.textContent = `${fmtDate(p.id)} ${fmtTime(p.id)} – ${fmtDate(p.closedAt)} ${fmtTime(p.closedAt)}`;
+      const countEl = document.createElement('span');
+      countEl.className = 'archive-count';
+      const n = p.topics.length;
+      countEl.textContent = n === 1 ? '1 ämne' : `${n} ämnen`;
+      summary.append(countEl);
+      details.append(summary);
+
+      if (n === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'archive-empty';
+        empty.textContent = 'Inga ämnen skrevs upp denna period.';
+        details.append(empty);
+      } else {
+        const ul = document.createElement('ul');
+        ul.className = 'archive-topics';
+        for (const t of p.topics) {
+          const li = document.createElement('li');
+          const span = document.createElement('span');
+          span.className = 'archive-title';
+          span.textContent = t.title;
+          const when = new Date(t.createdAt);
+          const tm = document.createElement('span');
+          tm.className = 'topic-time';
+          tm.textContent = fmtDate(when) + ' kl ' + fmtTime(when);
+          const v = document.createElement('span');
+          v.className = 'topic-votes';
+          v.textContent = voteWord(t.votes);
+          li.append(span, tm, v);
+          ul.append(li);
+        }
+        details.append(ul);
+      }
+
+      els.archiveList.append(details);
+    }
+  }
+
+  /* ---------- handlingar ---------- */
+
+  async function onVote(topicId, btn) {
+    btn.disabled = true;
+    btn.textContent = 'Skickar…';
+    try {
+      await castVote(topicId);
+      voted.add(topicId);
+      persistVoted();
+      btn.textContent = 'Ångra röst';
+      btn.classList.add('voted');
+      refresh();
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = 'Rösta';
+      toast(err.message);
+    }
+  }
+
+  async function onUnvote(topicId, btn) {
+    btn.disabled = true;
+    btn.textContent = 'Skickar…';
+    try {
+      await castUnvote(topicId);
+      voted.delete(topicId);
+      persistVoted();
+      btn.textContent = 'Rösta';
+      btn.classList.remove('voted');
+      refresh();
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = 'Ångra röst';
+      toast(err.message);
+    }
+  }
+
+  async function onDelete(topicId, btn) {
+    if (!confirm('Ta bort detta ämne?')) return;
+    btn.disabled = true;
+    try {
+      await deleteTopic(topicId);
+      refresh();
+    } catch (err) {
+      btn.disabled = false;
+      toast(err.message);
+    }
+  }
+
+  els.addForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const title = els.topicInput.value.trim();
+    if (!title) return;
+    const btn = els.addForm.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    try {
+      await addTopic(title);
+      els.topicInput.value = '';
+      els.topicInput.focus();
+      refresh();
+    } catch (err) {
+      toast(err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  let toastTimer = 0;
+  function toast(msg) {
+    els.toast.textContent = msg;
+    els.toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { els.toast.hidden = true; }, 3500);
+  }
+
+  /* ---------- polling ---------- */
+
+  let busy = false;
+  async function refresh() {
+    if (busy) return;
+    busy = true;
+    try {
+      render(await getState());
+      els.conn.hidden = true;
+    } catch {
+      els.conn.hidden = false;
+    } finally {
+      busy = false;
+    }
+  }
+
+  /* ---------- start ---------- */
+
+  if (!COURSE) {
+    renderMissingCourse();
+  } else {
+    loop();
+  }
+
+  async function renderMissingCourse() {
+    els.badge.textContent = 'Ingen grupp';
+    els.badge.className = 'badge missing';
+    const s = els.status;
+    s.className = 'card status-card missing';
+    s.replaceChildren();
+    const title = document.createElement('div');
+    title.className = 'status-title';
+    title.textContent = 'Välj studentgrupp';
+    const text = document.createElement('div');
+    text.className = 'status-text';
+    text.textContent = 'Denna omröstning är kopplad till en grupp. Lägg till gruppens kod i adressen (t.ex. /?COURSE=GDB_WUH) eller klicka på en grupp nedan:';
+    s.append(title, text);
+    let list = [];
+    try { list = (await api('/api/courses')).courses; } catch { list = []; }
+    if (list.length) {
+      const ul = document.createElement('ul');
+      ul.className = 'course-list';
+      for (const c of list) {
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.href = '?COURSE=' + encodeURIComponent(c);
+        a.textContent = c.split('_').join(' · ');
+        li.append(a);
+        ul.append(li);
+      }
+      s.append(ul);
+    }
+  }
+
+  function loop() {
+    Promise.resolve(refresh()).finally(() => setTimeout(loop, POLL_MS));
+  }
+})();
