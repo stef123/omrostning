@@ -102,10 +102,12 @@
   const voteWord = (n) => (n === 1 ? '1 röst' : `${n} röster`);
 
   // Deterministisk nyans per ämne – stabil oavsett sortordning och ljus/mörk mode.
+  // Varm skala: från rosaröd (340°) via rött och orange till bärnsten (45°).
   function hueFromId(id) {
     let h = 0;
     for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 3600;
-    return Math.round(h / 10);
+    const WARM = [348, 8, 24, 38, 330, 16, 45];
+    return WARM[h % WARM.length];
   }
 
   /* ---------- rendering ---------- */
@@ -147,6 +149,7 @@
       const t = topics[i];
       const li = document.createElement('li');
       li.className = 'topic' + (i === 0 && topics.length > 0 ? ' top' : '');
+      li.style.setProperty('--hue', hueFromId(t.id));
 
       const main = document.createElement('div');
       main.className = 'topic-main';
@@ -165,9 +168,9 @@
       const when = new Date(t.createdAt);
       const timeEl = document.createElement('span');
       timeEl.className = 'topic-time';
-      timeEl.textContent = fmtDate(when) + ' kl ' + fmtTime(when);
+      timeEl.textContent = 'Uppskrivet ' + fmtDate(when) + ' ' + fmtTime(when);
 
-      titleEl.append(nameEl, timeEl);
+      titleEl.append(nameEl);
 
       const votesEl = document.createElement('span');
       votesEl.className = 'topic-votes';
@@ -208,6 +211,7 @@
         bar.append(fill);
         li.append(bar);
       }
+      li.append(timeEl);
 
       els.topicList.append(li);
     }
