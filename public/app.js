@@ -103,12 +103,12 @@
   const voteWord = (n) => (n === 1 ? '1 röst' : `${n} röster`);
 
   // Deterministisk nyans per ämne – stabil oavsett sortordning och ljus/mörk mode.
-  // Varm skala: från rosaröd (340°) via rött och orange till bärnsten (45°).
-  function hueFromId(id) {
+  // Palett "Warm Brown with Emerald": grönt, lime, beige och pastellgult.
+  const PALETTE = ['#5D9837', '#C1A17C', '#7AB74D', '#E8DEA9'];
+  function colorFromId(id) {
     let h = 0;
     for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 3600;
-    const WARM = [348, 8, 24, 38, 330, 16, 45];
-    return WARM[h % WARM.length];
+    return PALETTE[h % PALETTE.length];
   }
 
   /* ---------- rendering ---------- */
@@ -152,7 +152,7 @@
       const t = topics[i];
       const li = document.createElement('li');
       li.className = 'topic' + (i === 0 ? ' top' : '') + (open ? '' : ' no-vote');
-      li.style.setProperty('--hue', hueFromId(t.id));
+      li.style.setProperty('--c', colorFromId(t.id));
 
       // Vänster: placering
       const rank = document.createElement('div');
