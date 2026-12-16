@@ -127,8 +127,8 @@ function makeHandler(store) {
       const body = parseBody(event);
       const title = String(body.title || '').trim();
       const v = core.voterIdentity(cookieFrom(event), body.clientId);
-      if (title.length < 2 || title.length > 300) {
-        return json(400, { error: 'Ämnet ska vara 2–300 tecken.' });
+      if (title.length < 2 || title.length > 100) {
+        return json(400, { error: 'Ämnet ska vara 2–100 tecken.' });
       }
       const topic = await core.addTopic(store, c.course, title, v.id);
       const extra = v.setCookie ? { 'Set-Cookie': v.setCookie } : {};

@@ -173,8 +173,8 @@ const server = http.createServer(async (req, res) => {
         const body = JSON.parse((await readBody(req)) || '{}');
         const title = String(body.title || '').trim();
         const v = core.voterIdentity(req.headers.cookie, body.clientId);
-        if (title.length < 2 || title.length > 300) {
-          return sendJson(res, 400, { error: 'Ämnet ska vara 2–300 tecken.' });
+        if (title.length < 2 || title.length > 100) {
+          return sendJson(res, 400, { error: 'Ämnet ska vara 2–100 tecken.' });
         }
         const topic = await core.addTopic(store, c.course, title, v.id);
         const extra = v.setCookie ? { 'Set-Cookie': v.setCookie } : {};

@@ -322,11 +322,11 @@
     }
   }
 
-  const MAX_LEN = 300;
+  const MAX_LEN = 100;
   function updateCount() {
     const left = MAX_LEN - els.topicInput.value.length;
     els.charCount.textContent = left === 1 ? '1 tecken kvar' : `${left} tecken kvar`;
-    els.charCount.classList.toggle('low', left <= 30);
+    els.charCount.classList.toggle('low', left <= 15);
   }
   els.topicInput.addEventListener('input', updateCount);
   els.topicInput.addEventListener('keydown', (e) => {
