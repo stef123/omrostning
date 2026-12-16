@@ -174,22 +174,17 @@ body::before { content: ""; display: block; height: 6px; background: var(--warm)
 .btn.vote-btn { position: relative; overflow: hidden; }
 .vote-btn .lbl { display: inline-block; }
 
-/* "Titta här!"-animering: ljusglimt som sveper över fältet + liten gungning i texten */
-.vote-btn.nudge { animation: nudge-bg 1.1s ease; }
-.vote-btn.nudge .lbl { animation: nudge-lbl 1.1s ease; }
-.vote-btn.nudge::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, .85) 50%, transparent 70%);
-  transform: translateX(-110%); animation: nudge-shine 1.1s ease;
-}
-@keyframes nudge-shine { to { transform: translateX(110%); } }
-@keyframes nudge-bg { 30%, 45% { background: color-mix(in srgb, var(--accent) 42%, var(--accent-soft)); } }
+/* "Titta här!"-animering: lätt färgskiftning, texten växer en aning och skakar lite */
+.vote-btn.nudge { animation: nudge-bg 1s ease; }
+.vote-btn.nudge .lbl { animation: nudge-lbl 1s ease; }
+@keyframes nudge-bg { 40% { background: color-mix(in srgb, var(--accent) 16%, var(--accent-soft)); } }
 @keyframes nudge-lbl {
   0%, 100% { transform: none; }
-  20% { transform: scale(1.16) rotate(-5deg); }
-  40% { transform: scale(1.16) rotate(5deg); }
-  60% { transform: scale(1.06) rotate(-2deg); }
-  80% { transform: scale(1.02) rotate(0); }
+  15% { transform: scale(1.06) translateX(-2px); }
+  30% { transform: scale(1.06) translateX(2px); }
+  45% { transform: scale(1.06) translateX(-1.5px); }
+  60% { transform: scale(1.05) translateX(1px); }
+  80% { transform: scale(1.02); }
 }
 .btn.vote-btn:active { transform: none; filter: brightness(.95); }
 .btn.vote-btn.voted { background: var(--accent); color: var(--on-accent); font-size: 14.5px; }
