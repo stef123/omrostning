@@ -320,7 +320,7 @@
     }
   }
 
-  const MAX_LEN = 100;
+  const MAX_LEN = 90;
   function updateCount() {
     const left = MAX_LEN - els.topicInput.value.length;
     els.charCount.textContent = left === 1 ? '1 tecken kvar' : `${left} tecken kvar`;
