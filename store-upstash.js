@@ -33,8 +33,10 @@ function makeStore(env) {
       'Netlify > Site configuration > Environment variables.'
     );
   }
-  const url = String(env.UPSTASH_REDIS_REST_URL).replace(/\/+$/, '');
-  const token = String(env.UPSTASH_REDIS_REST_TOKEN).trim();
+  // Tål värden inklistrade med citattecken eller blanksteg, t.ex. "https://…".
+  const clean = (v) => String(v).trim().replace(/^(['"])(.*)\1$/, '$2').trim();
+  const url = clean(env.UPSTASH_REDIS_REST_URL).replace(/\/+$/, '');
+  const token = clean(env.UPSTASH_REDIS_REST_TOKEN);
 
   /**
    * Generiskt Upstash-REST-anrop: POST {url}/ med kommandot som JSON-array,
