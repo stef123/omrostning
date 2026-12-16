@@ -100,7 +100,24 @@ body::before { content: ""; display: block; height: 6px; background: var(--warm)
 .conn { background: var(--amber-soft); color: var(--amber); font-size: 14px; padding: 9px 13px; border-radius: 10px; margin-bottom: 12px; text-align: center; }
 
 /* ===== Formulär ===== */
-.add-form { padding: 10px 10px 6px; margin: 0 0 24px; border-radius: 0; }
+.add-form { position: relative; padding: 10px 10px 6px 34px; margin: 0 0 24px 26px; border-radius: 0; }
+
+/* Rund markör med pil mot textfältet, överlappar vänsterkanten som placeringssiffrorna */
+.add-icon {
+  position: absolute; left: -26px; top: 50%; transform: translateY(-50%);
+  width: 52px; height: 52px; border-radius: 50%;
+  border: 3px solid var(--bg); box-shadow: 0 2px 6px rgba(60, 45, 20, .15);
+  background: var(--accent); color: var(--on-accent);
+  display: flex; align-items: center; justify-content: center; z-index: 1;
+}
+.add-icon svg { animation: arrow-nudge 2.8s ease-in-out infinite; }
+@keyframes arrow-nudge {
+  0%, 55%, 100% { transform: translateX(0); }
+  65% { transform: translateX(4px); }
+  75% { transform: translateX(0); }
+  85% { transform: translateX(3px); }
+}
+@media (prefers-reduced-motion: reduce) { .add-icon svg { animation: none; } }
 .add-row { display: flex; gap: 8px; align-items: stretch; }
 .char-count { text-align: right; font-size: 12.5px; color: var(--muted); padding: 5px 2px 0; font-variant-numeric: tabular-nums; }
 .char-count.low { color: var(--accent); font-weight: 650; }
@@ -204,6 +221,9 @@ body::before { content: ""; display: block; height: 6px; background: var(--warm)
   .topic { grid-template-columns: minmax(0, 1fr) 82px; margin-left: 20px; }
   .rank { left: -20px; width: 40px; height: 40px; font-size: 18px; }
   .topic-body { padding: 12px 10px 8px 30px; }
+  .add-form { margin-left: 20px; padding-left: 26px; }
+  .add-icon { left: -20px; width: 40px; height: 40px; }
+  .add-icon svg { width: 20px; height: 20px; }
   .topic-name { font-size: 16px; line-height: 1.28; }
   .btn.vote-btn { font-size: 15px; }
 }
