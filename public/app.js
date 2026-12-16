@@ -410,7 +410,7 @@
     }
   }
 
-  // Då och då, slumpmässigt: en liten animering på en röstknapp som drar blicken dit.
+  // Då och då, med slumpmässigt mellanrum: alla röstknappar skakar lite samtidigt.
   // Körs direkt efter en uppdatering så att listan inte ritas om mitt i animeringen.
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let nextNudgeAt = Date.now() + 3000;
@@ -419,9 +419,10 @@
     nextNudgeAt = Date.now() + 6000 + Math.random() * 9000;
     const btns = [...document.querySelectorAll('.vote-btn:not(.voted):not(:disabled)')];
     if (!btns.length) return;
-    const b = btns[Math.floor(Math.random() * btns.length)];
-    b.classList.add('nudge');
-    b.addEventListener('animationend', (e) => { if (e.target === b) b.classList.remove('nudge'); }, { once: false });
+    for (const b of btns) {
+      b.classList.add('nudge');
+      b.addEventListener('animationend', (e) => { if (e.target === b) b.classList.remove('nudge'); });
+    }
   }
 
   function loop() {
