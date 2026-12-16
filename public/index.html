@@ -33,9 +33,12 @@
 
     <form id="add-form" class="card add-form" hidden>
       <label class="visually-hidden" for="topic-input">Skriv upp ett ämne du vill ta upp på handledningen</label>
-      <input id="topic-input" name="topic" type="text" maxlength="120" autocomplete="off"
-             placeholder="Skriv upp ett ämne du vill ta upp…">
-      <button type="submit" class="btn primary">Skriv upp</button>
+      <div class="add-row">
+        <textarea id="topic-input" name="topic" rows="2" maxlength="300" autocomplete="off"
+                  placeholder="Skriv upp ett ämne du vill ta upp…" aria-describedby="char-count"></textarea>
+        <button type="submit" class="btn primary">Skriv upp</button>
+      </div>
+      <div id="char-count" class="char-count" aria-live="polite">300 tecken kvar</div>
     </form>
 
     <section id="archive-section" class="archive" hidden>

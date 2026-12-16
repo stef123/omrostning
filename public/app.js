@@ -12,6 +12,7 @@
     courseLine: $('#course-line'),
     addForm: $('#add-form'),
     topicInput: $('#topic-input'),
+    charCount: $('#char-count'),
     topicHeading: $('#topic-heading'),
     topicList: $('#topic-list'),
     topicCount: $('#topic-count'),
@@ -112,6 +113,8 @@
 
   /* ---------- rendering ---------- */
 
+  const expanded = new Set(); // ämnen vars hela text visas
+
   function render(state) {
     const open = state.mode === 'open';
     const transitionIso = open ? state.votingCloses : state.periodEnd;
@@ -148,36 +151,64 @@
     for (let i = 0; i < topics.length; i++) {
       const t = topics[i];
       const li = document.createElement('li');
-      li.className = 'topic' + (i === 0 && topics.length > 0 ? ' top' : '');
+      li.className = 'topic' + (i === 0 ? ' top' : '') + (open ? '' : ' no-vote');
       li.style.setProperty('--hue', hueFromId(t.id));
 
-      const main = document.createElement('div');
-      main.className = 'topic-main';
-
-      const rank = document.createElement('span');
+      // Vänster: placering
+      const rank = document.createElement('div');
       rank.className = 'rank';
       rank.textContent = String(i + 1);
+      rank.setAttribute('aria-label', `Plats ${i + 1}`);
 
-      const titleEl = document.createElement('div');
-      titleEl.className = 'topic-title';
+      // Mitten: fråga, stapel med röster, tidsstämpel
+      const body = document.createElement('div');
+      body.className = 'topic-body';
 
-      const nameEl = document.createElement('span');
+      const nameEl = document.createElement('div');
       nameEl.className = 'topic-name';
       nameEl.textContent = t.title;
+      nameEl.title = t.title;
+      if (expanded.has(t.id)) nameEl.classList.add('expanded');
+      nameEl.addEventListener('click', () => {
+        if (expanded.has(t.id)) expanded.delete(t.id); else expanded.add(t.id);
+        nameEl.classList.toggle('expanded');
+      });
+      requestAnimationFrame(() => {
+        if (nameEl.scrollHeight > nameEl.clientHeight + 1 || nameEl.classList.contains('expanded')) nameEl.classList.add('clamped');
+      });
 
+      const bar = document.createElement('div');
+      bar.className = 'bar';
+      const fill = document.createElement('div');
+      fill.className = 'bar-fill';
+      fill.style.width = (t.votes > 0 ? Math.max(6, Math.round((t.votes / maxVotes) * 100)) : 0) + '%';
+      const label = document.createElement('span');
+      label.className = 'bar-label';
+      label.textContent = voteWord(t.votes);
+      bar.append(fill, label);
+
+      const meta = document.createElement('div');
+      meta.className = 'topic-meta';
       const when = new Date(t.createdAt);
       const timeEl = document.createElement('span');
       timeEl.className = 'topic-time';
       timeEl.textContent = 'Uppskrivet ' + fmtDate(when) + ' ' + fmtTime(when);
+      meta.append(timeEl);
 
-      titleEl.append(nameEl);
+      if (open && t.deletable) {
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'btn delete-btn';
+        del.textContent = 'Ta bort';
+        del.title = 'Ta bort ditt ämne (ingen annan har röstat på det)';
+        del.addEventListener('click', () => onDelete(t.id, del));
+        meta.append(del);
+      }
 
-      const votesEl = document.createElement('span');
-      votesEl.className = 'topic-votes';
-      votesEl.textContent = voteWord(t.votes);
+      body.append(nameEl, bar, meta);
+      li.append(rank, body);
 
-      main.append(rank, titleEl, votesEl);
-
+      // Höger: röstknapp
       if (open) {
         const isVoted = voted.has(t.id);
         const btn = document.createElement('button');
@@ -186,32 +217,8 @@
         btn.textContent = isVoted ? 'Ångra röst' : 'Rösta';
         if (isVoted) btn.addEventListener('click', () => onUnvote(t.id, btn));
         else btn.addEventListener('click', () => onVote(t.id, btn));
-        main.append(btn);
-
-        if (t.deletable) {
-          const del = document.createElement('button');
-          del.type = 'button';
-          del.className = 'btn delete-btn';
-          del.textContent = 'Ta bort';
-          del.title = 'Ta bort ditt ämne (ingen annan har röstat på det)';
-          del.addEventListener('click', () => onDelete(t.id, del));
-          main.append(del);
-        }
+        li.append(btn);
       }
-
-      li.append(main);
-
-      if (maxVotes > 0) {
-        const bar = document.createElement('div');
-        bar.className = 'bar';
-        const fill = document.createElement('div');
-        fill.className = 'bar-fill';
-        fill.style.width = Math.max(5, Math.round((t.votes / maxVotes) * 100)) + '%';
-        fill.style.setProperty('--hue', hueFromId(t.id));
-        bar.append(fill);
-        li.append(bar);
-      }
-      li.append(timeEl);
 
       els.topicList.append(li);
     }
@@ -315,6 +322,20 @@
     }
   }
 
+  const MAX_LEN = 300;
+  function updateCount() {
+    const left = MAX_LEN - els.topicInput.value.length;
+    els.charCount.textContent = left === 1 ? '1 tecken kvar' : `${left} tecken kvar`;
+    els.charCount.classList.toggle('low', left <= 30);
+  }
+  els.topicInput.addEventListener('input', updateCount);
+  els.topicInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      els.addForm.requestSubmit();
+    }
+  });
+
   els.addForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const title = els.topicInput.value.trim();
@@ -324,6 +345,7 @@
     try {
       await addTopic(title);
       els.topicInput.value = '';
+      updateCount();
       els.topicInput.focus();
       refresh();
     } catch (err) {
