@@ -114,8 +114,6 @@
 
   /* ---------- rendering ---------- */
 
-  const expanded = new Set(); // ämnen vars hela text visas
-
   function render(state) {
     const open = state.mode === 'open';
     const transitionIso = open ? state.votingCloses : state.periodEnd;
@@ -166,14 +164,6 @@
       nameEl.className = 'topic-name';
       nameEl.textContent = t.title;
       nameEl.title = t.title;
-      if (expanded.has(t.id)) nameEl.classList.add('expanded');
-      nameEl.addEventListener('click', () => {
-        if (expanded.has(t.id)) expanded.delete(t.id); else expanded.add(t.id);
-        nameEl.classList.toggle('expanded');
-      });
-      requestAnimationFrame(() => {
-        if (nameEl.scrollHeight > nameEl.clientHeight + 1 || nameEl.classList.contains('expanded')) nameEl.classList.add('clamped');
-      });
 
       const bar = document.createElement('div');
       bar.className = 'bar';
