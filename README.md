@@ -177,3 +177,10 @@ db.json            # lokal databas (skapas vid första körning)
 test/smoke.js      # smoke-test mot lokal servern: hela veckocykeln + anpassat schema
 test/function.js   # testar Netlify-funktionen (minnes-store, utan nätverk)
 ```
+
+## Demo-läge (postersession 17 dec 2026)
+
+För att röstningen ska vara öppen under hela demodagen sattes i Netlify
+`PERIOD_B_CLOSE_DOW=4` och `PERIOD_B_CLOSE_TIME=15:59`. Netlify-funktionen kör i UTC
+(`TZ` ignoreras), så 15:59 motsvarar 16:59 svensk vintertid. Ta bort variablerna efteråt
+för att återgå till standardschemat.
