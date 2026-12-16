@@ -13,6 +13,7 @@
     addForm: $('#add-form'),
     topicInput: $('#topic-input'),
     charCount: $('#char-count'),
+    closeInfo: $('#close-info'),
     topicHeading: $('#topic-heading'),
     topicList: $('#topic-list'),
     topicCount: $('#topic-count'),
@@ -122,21 +123,18 @@
 
     // Badge + status
     els.courseLine.textContent = courseName;
-    els.badge.textContent = open ? 'Öppet' : 'Enbart resultat';
+    els.badge.textContent = open ? 'Röstning pågår' : 'Röstningen stängd';
     els.badge.className = 'badge ' + (open ? 'open' : 'results');
+    els.status.hidden = true;
 
-    const s = els.status;
-    s.className = 'card status-card ' + (open ? 'open' : 'results');
-    s.replaceChildren();
-    const title = document.createElement('div');
-    title.className = 'status-title';
-    title.textContent = open ? 'Omröstningen är öppen' : 'Röstningen är stängd';
-    const text = document.createElement('div');
-    text.className = 'status-text';
-    text.textContent = open
-      ? `Skriv upp ämnen och rösta fritt. Stänger ${fmtDate(state.votingCloses)} kl ${fmtTime(state.votingCloses)} – ${formatRemaining(remaining)} kvar.`
-      : `Bara resultatet visas. Ny omröstning öppnar ${fmtDate(state.periodEnd)} kl ${fmtTime(state.periodEnd)} – ${formatRemaining(remaining)} kvar.`;
-    s.append(title, text);
+    // Bredvid badgen: när röstningen stänger (eller när nästa öppnar)
+    const iso = open ? state.votingCloses : state.periodEnd;
+    const when = document.createElement('strong');
+    when.textContent = `${fmtDate(iso)} kl ${fmtTime(iso)}`;
+    const left = document.createElement('span');
+    left.className = 'time-left';
+    left.textContent = `${formatRemaining(remaining)} kvar`;
+    els.closeInfo.replaceChildren(open ? 'Stänger ' : 'Ny omröstning öppnar ', when, left);
 
     // Formulär bara i öppet läge
     els.addForm.hidden = !open;
@@ -390,7 +388,9 @@
   async function renderMissingCourse() {
     els.badge.textContent = 'Ingen grupp';
     els.badge.className = 'badge missing';
+    els.closeInfo.replaceChildren();
     const s = els.status;
+    s.hidden = false;
     s.className = 'card status-card missing';
     s.replaceChildren();
     const title = document.createElement('div');

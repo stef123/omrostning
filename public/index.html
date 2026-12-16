@@ -15,7 +15,6 @@
         <h1>Handledningsomröstning</h1>
         <div class="hero">
           <span id="course-line" class="course-line"></span>
-          <span id="badge" class="badge">…</span>
         </div>
       </div>
       <img class="logo" src="hv-logo.png" alt="Högskolan Väst – University West" width="700" height="380">
@@ -23,7 +22,12 @@
 
     <div id="conn" class="conn" hidden>Koppling till servern tappade – försöker igen…</div>
 
-    <section id="status" class="card status-card" aria-live="polite"></section>
+    <div class="status-row" aria-live="polite">
+      <span id="badge" class="badge">…</span>
+      <span id="close-info" class="close-info"></span>
+    </div>
+
+    <section id="status" class="card status-card" hidden></section>
 
     <h2 class="section-title"><span id="topic-heading">Ämnen</span> <span id="topic-count" class="count"></span></h2>
 
