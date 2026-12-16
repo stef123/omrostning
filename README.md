@@ -181,6 +181,6 @@ test/function.js   # testar Netlify-funktionen (minnes-store, utan nätverk)
 ## Demo-läge (postersession 17 dec 2026)
 
 För att röstningen ska vara öppen under hela demodagen sattes i Netlify
-`PERIOD_B_CLOSE_DOW=4` och `PERIOD_B_CLOSE_TIME=15:59`. Netlify-funktionen kör i UTC
-(`TZ` ignoreras), så 15:59 motsvarar 16:59 svensk vintertid. Ta bort variablerna efteråt
-för att återgå till standardschemat.
+`PERIOD_B_CLOSE_DOW=4` och `PERIOD_B_CLOSE_TIME=15:59` (svensk tid via `TZ`), så att
+röstningen är öppen tis 12:00 → tors 15:59 och nästa period öppnar tors 16:00.
+Ta bort variablerna efteråt för att återgå till standardschemat.
