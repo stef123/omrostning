@@ -100,11 +100,11 @@ body::before { content: ""; display: block; height: 6px; background: var(--warm)
 .conn { background: var(--amber-soft); color: var(--amber); font-size: 14px; padding: 9px 13px; border-radius: 10px; margin-bottom: 12px; text-align: center; }
 
 /* ===== Formulär ===== */
-.add-form { position: relative; padding: 10px 10px 10px 34px; margin: 0 0 34px 26px; border-radius: 0; }
+.add-form { position: relative; padding: 0 0 0 42px; margin: 0 0 34px 26px; border-radius: 0; }
 
 /* Rund markör med pil mot textfältet, överlappar vänsterkanten som placeringssiffrorna */
 .add-icon {
-  position: absolute; left: -60px; top: 50%; transform: translateY(-50%);
+  position: absolute; left: -68px; top: 50%; transform: translateY(-50%);
   width: 52px; height: 52px; border-radius: 50%;
   border: 3px solid var(--bg); box-shadow: 0 2px 6px rgba(60, 45, 20, .15);
   background: var(--accent); color: var(--on-accent);
@@ -118,7 +118,10 @@ body::before { content: ""; display: block; height: 6px; background: var(--warm)
   85% { transform: translateX(3px); }
 }
 @media (prefers-reduced-motion: reduce) { .add-icon svg { animation: none; } }
-.add-row { position: relative; display: flex; gap: 8px; align-items: stretch; }
+.add-row { position: relative; display: flex; gap: 16px; align-items: stretch; }
+.add-row textarea { margin: 10px 0; }
+/* Samma bredd och kant som röstfälten ovanför */
+.add-row .btn.primary { flex: 0 0 104px; width: 104px; padding: 0 8px; }
 .char-count { position: absolute; right: 0; top: 100%; padding-top: 5px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .char-count.low { color: var(--accent); font-weight: 650; }
 .add-form textarea {
@@ -221,8 +224,10 @@ body::before { content: ""; display: block; height: 6px; background: var(--warm)
   .topic { grid-template-columns: minmax(0, 1fr) 82px; margin-left: 20px; }
   .rank { left: -20px; width: 40px; height: 40px; font-size: 18px; }
   .topic-body { padding: 12px 10px 8px 30px; }
-  .add-form { margin-left: 20px; padding-left: 26px; }
-  .add-icon { left: -46px; top: 36px; width: 40px; height: 40px; }
+  .add-form { margin-left: 20px; padding-left: 30px; }
+  .add-row { gap: 10px; }
+  .add-row .btn.primary { flex-basis: 82px; width: 82px; }
+  .add-icon { left: -50px; width: 40px; height: 40px; }
   .add-icon svg { width: 20px; height: 20px; }
   .topic-name { font-size: 16px; line-height: 1.28; }
   .btn.vote-btn { font-size: 15px; }
@@ -265,7 +270,11 @@ body::before { content: ""; display: block; height: 6px; background: var(--warm)
 
 @media (max-width: 420px) {
   .page { padding-top: 18px; }
-  .add-row { flex-direction: column; }
+  .add-form { padding: 10px 10px 10px 30px; }
+  .add-icon { top: 36px; }
+  .add-row { flex-direction: column; gap: 8px; }
+  .add-row textarea { margin: 0; }
+  .add-row .btn.primary { flex-basis: auto; width: 100%; padding: 10px 16px; }
   .add-form .btn { width: 100%; }
 }
 
